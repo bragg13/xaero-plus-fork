@@ -2,6 +2,7 @@ package xaeroplus.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import net.minecraft.commands.CommandBuildContext;
@@ -12,6 +13,7 @@ import xaeroplus.XaeroPlus;
 import xaeroplus.feature.waypoint.WaypointAPI;
 import xaeroplus.module.ModuleManager;
 import xaeroplus.module.impl.Drawing;
+import xaeroplus.module.impl.HardcodedPaths;
 import xaeroplus.module.impl.Pearls;
 import xaeroplus.module.impl.SpawnPoint;
 import xaeroplus.module.impl.TickTaskExecutor;
@@ -94,5 +96,59 @@ public class XPCommandManager {
             });
             return 1;
         }));
+
+        // Load hardcoded paths from config: /paths <id> -> loads <config>/xaeroplus-paths/path<id>.json
+        dispatcher.register(literal("paths")
+            .then(argument("id", IntegerArgumentType.integer(0))
+                .executes(c -> {
+                    int id = IntegerArgumentType.getInteger(c, "id");
+                    TickTaskExecutor.INSTANCE.submit(() -> {
+                        var mod = ModuleManager.getModule(HardcodedPaths.class);
+                        boolean ok = mod.loadPathById(id);
+                        if (ok) {
+                            c.getSource().xaeroplus$sendSuccess(Component.literal("Loaded path" + id + ".json and refreshed rendering."));
+                        } else {
+                            c.getSource().xaeroplus$sendFailure(Component.literal("Failed to load path" + id + ".json. Ensure it exists under config/xaeroplus-paths/ and format is valid."));
+                        }
+                    });
+                    return 1;
+                })
+            )
+            .then(literal("clear").executes(c -> {
+                TickTaskExecutor.INSTANCE.submit(() -> {
+                    var mod = ModuleManager.getModule(HardcodedPaths.class);
+                    mod.clearPath();
+                    c.getSource().xaeroplus$sendSuccess(Component.literal("Cleared current path and refreshed rendering."));
+                });
+                return 1;
+            }))
+        );
+
+        // Namespaced alias
+        dispatcher.register(literal("xaeroplus:paths")
+            .then(argument("id", IntegerArgumentType.integer(0))
+                .executes(c -> {
+                    int id = IntegerArgumentType.getInteger(c, "id");
+                    TickTaskExecutor.INSTANCE.submit(() -> {
+                        var mod = ModuleManager.getModule(HardcodedPaths.class);
+                        boolean ok = mod.loadPathById(id);
+                        if (ok) {
+                            c.getSource().xaeroplus$sendSuccess(Component.literal("Loaded path" + id + ".json and refreshed rendering."));
+                        } else {
+                            c.getSource().xaeroplus$sendFailure(Component.literal("Failed to load path" + id + ".json. Ensure it exists under config/xaeroplus-paths/ and format is valid."));
+                        }
+                    });
+                    return 1;
+                })
+            )
+            .then(literal("clear").executes(c -> {
+                TickTaskExecutor.INSTANCE.submit(() -> {
+                    var mod = ModuleManager.getModule(HardcodedPaths.class);
+                    mod.clearPath();
+                    c.getSource().xaeroplus$sendSuccess(Component.literal("Cleared current path and refreshed rendering."));
+                });
+                return 1;
+            }))
+        );
     }
 }
