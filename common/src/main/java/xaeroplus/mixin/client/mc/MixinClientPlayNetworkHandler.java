@@ -49,8 +49,22 @@ public class MixinClientPlayNetworkHandler {
     @WrapOperation(method = "handleChunkBlocksUpdate", at = @At(
         value = "INVOKE",
         target = "Lnet/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket;runUpdates(Ljava/util/function/BiConsumer;)V"
-    ))
+    ), require = 0)
     public void onChunkBlocksUpdate(final ClientboundSectionBlocksUpdatePacket instance, final BiConsumer<BlockPos, BlockState> mutableBlockPos, final Operation<Void> original) {
+        var event = new ChunkBlocksUpdateEvent(instance);
+        event.setPhase(Phase.PRE);
+        XaeroPlus.EVENT_BUS.call(event);
+        original.call(instance, mutableBlockPos);
+        event.setPhase(Phase.POST);
+        XaeroPlus.EVENT_BUS.call(event);
+    }
+
+    // Newer mappings use handleSectionBlocksUpdate
+    @WrapOperation(method = "handleSectionBlocksUpdate", at = @At(
+        value = "INVOKE",
+        target = "Lnet/minecraft/network/protocol/game/ClientboundSectionBlocksUpdatePacket;runUpdates(Ljava/util/function/BiConsumer;)V"
+    ), require = 0)
+    public void onSectionBlocksUpdate(final ClientboundSectionBlocksUpdatePacket instance, final BiConsumer<BlockPos, BlockState> mutableBlockPos, final Operation<Void> original) {
         var event = new ChunkBlocksUpdateEvent(instance);
         event.setPhase(Phase.PRE);
         XaeroPlus.EVENT_BUS.call(event);

@@ -17,6 +17,7 @@ import xaeroplus.module.impl.Drawing;
 import xaeroplus.module.impl.HardcodedPaths;
 import xaeroplus.settings.Settings;
 import xaeroplus.settings.XaeroPlusSetting;
+import xaeroplus.feature.pathtasks.PathTasks;
 
 import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -39,6 +40,8 @@ public class XaeroPlus {
 		ModuleManager.getModule(Drawing.class).enable();
 		// Enable experimental hardcoded paths rendering
 		ModuleManager.getModule(HardcodedPaths.class).enable();
+		// Initialize path tasks (proximity triggers for LF/TBT modes)
+		PathTasks.initialize();
 		XaeroPlus.EVENT_BUS.registerConsumer((e) -> {
 			if (Globals.minimapSettingsInitialized) return;
 			Globals.minimapSettingsInitialized = true;

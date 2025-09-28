@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import xaero.hud.minimap.BuiltInHudModules;
 import xaero.hud.minimap.waypoint.set.WaypointSet;
@@ -26,8 +27,11 @@ import xaeroplus.feature.waypoint.LandmarkManager;
 import xaeroplus.mixin.client.AccessorWaypointSet;
 import xaero.common.minimap.waypoints.Waypoint;
 import xaeroplus.feature.extensions.SyncedWaypoint;
+import xaeroplus.feature.pathtasks.PathTasks;
 
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
 
 public class XPCommandManager {
     private XPCommandManager() {}
@@ -47,6 +51,21 @@ public class XPCommandManager {
         }));
         dispatcher.register(literal("xaeroWaypointDir").executes(c -> {
             c.getSource().xaeroplus$sendSuccess(DataFolderResolveUtil.getCurrentWaypointDataDirPath());
+            return 1;
+        }));
+
+        // Teleport to lobby coordinates
+        dispatcher.register(literal("lobby").executes(c -> {
+            TickTaskExecutor.INSTANCE.submit(() -> {
+                var mc = Minecraft.getInstance();
+                if (mc != null && mc.player != null && mc.player.connection != null) {
+                    // Use a server command to ensure movement is authoritative
+                    mc.player.connection.sendCommand("tp -564 71 867");
+                    c.getSource().xaeroplus$sendSuccess(Component.literal("Teleported to lobby."));
+                } else {
+                    c.getSource().xaeroplus$sendFailure(Component.literal("Player not available."));
+                }
+            });
             return 1;
         }));
         dispatcher.register(literal("xaero2b2tAtlasImport").executes(c -> {
@@ -150,6 +169,104 @@ public class XPCommandManager {
             )
         );
 
+        // Animate a waypoint color briefly: WHITE -> 1s -> ORIG -> 1s -> WHITE -> 1s -> ORIG
+        dispatcher.register(literal("wpanimate")
+            .then(argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                .executes(c -> {
+                    String nameArg = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name");
+                    TickTaskExecutor.INSTANCE.submit(() -> {
+                        class Entry { final WaypointSet set; final int index; final WaypointColor original; Entry(WaypointSet s,int i,WaypointColor o){set=s;index=i;original=o;} }
+                        List<Entry> targets = new ArrayList<>();
+
+                        // Collect matches and set to WHITE now
+                        WaypointAPI.forEachWaypointSetInAllMinimapWorlds(set -> {
+                            var list = ((AccessorWaypointSet) set).getList();
+                            for (int i = 0; i < list.size(); i++) {
+                                Waypoint wp = list.get(i);
+                                if (wp.getName().equals(nameArg)) {
+                                    targets.add(new Entry(set, i, wp.getWaypointColor()));
+                                    SyncedWaypoint replacement = new SyncedWaypoint(
+                                        wp.getX(), wp.getY(), wp.getZ(),
+                                        wp.getName(), wp.getInitials(),
+                                        WaypointColor.WHITE, wp.getPurpose(),
+                                        wp.isTemporary(), wp.isYIncluded()
+                                    );
+                                    list.set(i, replacement);
+                                }
+                            }
+                        });
+
+                        if (targets.isEmpty()) {
+                            c.getSource().xaeroplus$sendFailure(Component.literal("No waypoint found with name '" + nameArg + "'."));
+                            return;
+                        }
+                        c.getSource().xaeroplus$sendSuccess(Component.literal("Animating " + targets.size() + " waypoint(s) named '" + nameArg + "'."));
+
+                        // Blink three times with 0.5s intervals: start WHITE, then ORIG, WHITE, ORIG, WHITE, ORIG
+                        new Thread(() -> {
+                            try {
+                                final long delayMs = 500L;
+                                for (int blink = 0; blink < 3; blink++) {
+                                    // Switch to ORIGINAL after 0.5s
+                                    Thread.sleep(delayMs);
+                                    TickTaskExecutor.INSTANCE.submit(() -> {
+                                        for (Entry e : targets) {
+                                            var list = ((AccessorWaypointSet) e.set).getList();
+                                            int idx = e.index;
+                                            if (idx < 0 || idx >= list.size() || !list.get(idx).getName().equals(nameArg)) {
+                                                idx = -1;
+                                                for (int i = 0; i < list.size(); i++) {
+                                                    if (list.get(i).getName().equals(nameArg)) { idx = i; break; }
+                                                }
+                                            }
+                                            if (idx >= 0) {
+                                                Waypoint wp = list.get(idx);
+                                                SyncedWaypoint restored = new SyncedWaypoint(
+                                                    wp.getX(), wp.getY(), wp.getZ(),
+                                                    wp.getName(), wp.getInitials(),
+                                                    e.original, wp.getPurpose(),
+                                                    wp.isTemporary(), wp.isYIncluded()
+                                                );
+                                                list.set(idx, restored);
+                                            }
+                                        }
+                                    }).join();
+
+                                    // Switch back to WHITE after another 0.5s (except after the last iteration)
+                                    if (blink < 2) {
+                                        Thread.sleep(delayMs);
+                                        TickTaskExecutor.INSTANCE.submit(() -> {
+                                            for (Entry e : targets) {
+                                                var list = ((AccessorWaypointSet) e.set).getList();
+                                                int idx = e.index;
+                                                if (idx < 0 || idx >= list.size() || !list.get(idx).getName().equals(nameArg)) {
+                                                    idx = -1;
+                                                    for (int i = 0; i < list.size(); i++) {
+                                                        if (list.get(i).getName().equals(nameArg)) { idx = i; break; }
+                                                    }
+                                                }
+                                                if (idx >= 0) {
+                                                    Waypoint wp = list.get(idx);
+                                                    SyncedWaypoint whiteAgain = new SyncedWaypoint(
+                                                        wp.getX(), wp.getY(), wp.getZ(),
+                                                        wp.getName(), wp.getInitials(),
+                                                        WaypointColor.WHITE, wp.getPurpose(),
+                                                        wp.isTemporary(), wp.isYIncluded()
+                                                    );
+                                                    list.set(idx, whiteAgain);
+                                                }
+                                            }
+                                        }).join();
+                                    }
+                                }
+                            } catch (InterruptedException ignored) {}
+                        }, "wpanimate-restore").start();
+                    });
+                    return 1;
+                })
+            )
+        );
+
         // Load hardcoded paths from config: /paths <id> -> loads <config>/xaeroplus-paths/path<id>.json
         dispatcher.register(literal("paths")
             .then(argument("id", IntegerArgumentType.integer(0))
@@ -159,6 +276,8 @@ public class XPCommandManager {
                         var mod = ModuleManager.getModule(HardcodedPaths.class);
                         boolean ok = mod.loadPathById(id);
                         if (ok) {
+                            // halve the line width for this path render
+                            mod.setLineWidth(mod.getDefaultLineWidth() / 2.0f);
                             c.getSource().xaeroplus$sendSuccess(Component.literal("Loaded path" + id + ".json and refreshed rendering."));
                         } else {
                             c.getSource().xaeroplus$sendFailure(Component.literal("Failed to load path" + id + ".json. Ensure it exists under config/xaeroplus-paths/ and format is valid."));
@@ -230,5 +349,36 @@ public class XPCommandManager {
                 return 1;
             }))
         );
+
+        // Path tasks controls (modes + reset)
+        dispatcher.register(literal("set_mode_lf").executes(c -> {
+            TickTaskExecutor.INSTANCE.submit(() -> {
+                PathTasks.setMode(PathTasks.Mode.LF);
+                c.getSource().xaeroplus$sendSuccess(Component.literal("Path mode set to LF"));
+            });
+            return 1;
+        }));
+        dispatcher.register(literal("set_mode_tbt").executes(c -> {
+            TickTaskExecutor.INSTANCE.submit(() -> {
+                PathTasks.setMode(PathTasks.Mode.TBT);
+                c.getSource().xaeroplus$sendSuccess(Component.literal("Path mode set to TBT"));
+            });
+            return 1;
+        }));
+        dispatcher.register(literal("path_reset").executes(c -> {
+            TickTaskExecutor.INSTANCE.submit(() -> {
+                PathTasks.reset();
+                c.getSource().xaeroplus$sendSuccess(Component.literal("Path triggers reset."));
+            });
+            return 1;
+        }));
+        // alias
+        dispatcher.register(literal("reset").executes(c -> {
+            TickTaskExecutor.INSTANCE.submit(() -> {
+                PathTasks.reset();
+                c.getSource().xaeroplus$sendSuccess(Component.literal("Path triggers reset."));
+            });
+            return 1;
+        }));
     }
 }

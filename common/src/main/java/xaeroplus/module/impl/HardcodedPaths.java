@@ -44,7 +44,8 @@ public class HardcodedPaths extends Module {
 
     // Appearance
     private static final int COLOR_RGBA = ColorHelper.getColorWithAlpha(ColorHelper.HighlightColor.BLUE.getColor(), 180);
-    private static final float LINE_WIDTH = 0.8f;
+    private static final float DEFAULT_LINE_WIDTH = 0.5f;
+    private volatile float lineWidth = DEFAULT_LINE_WIDTH;
     private static final int REFRESH_MS = 1000; // lines are static; larger refresh is fine
     private final Gson gson = new Gson();
 
@@ -55,7 +56,7 @@ public class HardcodedPaths extends Module {
                 "Experiment-hardcoded-paths",
                 this::getPathLines,
                 () -> COLOR_RGBA,
-                () -> LINE_WIDTH,
+                () -> lineWidth,
                 REFRESH_MS
             )
         );
@@ -143,5 +144,15 @@ public class HardcodedPaths extends Module {
     public synchronized void clearPath() {
         this.points = new int[0][0];
         invalidateRenderCache();
+    }
+
+    // Allow commands to adjust line width dynamically
+    public void setLineWidth(float width) {
+        this.lineWidth = Math.max(0.1f, width);
+        invalidateRenderCache();
+    }
+
+    public float getDefaultLineWidth() {
+        return DEFAULT_LINE_WIDTH;
     }
 }
