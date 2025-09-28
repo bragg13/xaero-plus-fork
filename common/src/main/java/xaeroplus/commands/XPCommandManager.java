@@ -11,6 +11,8 @@ import xaero.hud.minimap.BuiltInHudModules;
 import xaero.hud.minimap.waypoint.set.WaypointSet;
 import xaeroplus.XaeroPlus;
 import xaeroplus.feature.waypoint.WaypointAPI;
+import xaero.hud.minimap.waypoint.WaypointColor;
+import xaeroplus.Globals;
 import xaeroplus.module.ModuleManager;
 import xaeroplus.module.impl.Drawing;
 import xaeroplus.module.impl.HardcodedPaths;
@@ -20,6 +22,10 @@ import xaeroplus.module.impl.TickTaskExecutor;
 import xaeroplus.settings.Settings;
 import xaeroplus.util.AtlasWaypointImport;
 import xaeroplus.util.DataFolderResolveUtil;
+import xaeroplus.feature.waypoint.LandmarkManager;
+import xaeroplus.mixin.client.AccessorWaypointSet;
+import xaero.common.minimap.waypoints.Waypoint;
+import xaeroplus.feature.extensions.SyncedWaypoint;
 
 import java.util.Optional;
 
@@ -97,6 +103,53 @@ public class XPCommandManager {
             return 1;
         }));
 
+        // Change waypoint color by name across all sets in current container: /wpcolor <color> <name with spaces>
+        dispatcher.register(literal("wpcolor")
+            .then(argument("color", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .then(argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                    .executes(c -> {
+                        String colorArg = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "color");
+                        String nameArg = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name");
+                        TickTaskExecutor.INSTANCE.submit(() -> {
+                            WaypointColor wpColor;
+                            try {
+                                wpColor = WaypointColor.valueOf(colorArg.toUpperCase());
+                            } catch (IllegalArgumentException e) {
+                                c.getSource().xaeroplus$sendFailure(Component.literal("Invalid color '" + colorArg + "'. Use enum names like RED, BLUE, GREEN, YELLOW, WHITE."));
+                                return;
+                            }
+
+                            final int[] changed = {0};
+                            WaypointAPI.forEachWaypointSetInAllMinimapWorlds(set -> {
+                                var list = ((AccessorWaypointSet) set).getList();
+                                for (int i = 0; i < list.size(); i++) {
+                                    Waypoint wp = list.get(i);
+                                    if (wp.getName().equals(nameArg)) {
+                                        // replace with same waypoint but different color
+                                        SyncedWaypoint replacement = new SyncedWaypoint(
+                                            wp.getX(), wp.getY(), wp.getZ(),
+                                            wp.getName(), wp.getInitials(),
+                                            wpColor, wp.getPurpose(),
+                                            wp.isTemporary(), wp.isYIncluded()
+                                        );
+                                        list.set(i, replacement);
+                                        changed[0]++;
+                                    }
+                                }
+                            });
+
+                            if (changed[0] > 0) {
+                                c.getSource().xaeroplus$sendSuccess(Component.literal("Changed color of " + changed[0] + " waypoint(s) named '" + nameArg + "' to " + wpColor + "."));
+                            } else {
+                                c.getSource().xaeroplus$sendFailure(Component.literal("No waypoint found with name '" + nameArg + "'."));
+                            }
+                        });
+                        return 1;
+                    })
+                )
+            )
+        );
+
         // Load hardcoded paths from config: /paths <id> -> loads <config>/xaeroplus-paths/path<id>.json
         dispatcher.register(literal("paths")
             .then(argument("id", IntegerArgumentType.integer(0))
@@ -119,6 +172,33 @@ public class XPCommandManager {
                     var mod = ModuleManager.getModule(HardcodedPaths.class);
                     mod.clearPath();
                     c.getSource().xaeroplus$sendSuccess(Component.literal("Cleared current path and refreshed rendering."));
+                });
+                return 1;
+            }))
+        );
+
+
+        // Landmarks commands: /landmarks <id> loads <config>/xaeroplus-landmarks/landmarks<ID>.json
+        dispatcher.register(literal("landmarks")
+            .then(argument("id", IntegerArgumentType.integer(0))
+                .executes(c -> {
+                    int id = IntegerArgumentType.getInteger(c, "id");
+                    TickTaskExecutor.INSTANCE.submit(() -> {
+                        boolean ok = LandmarkManager.loadById(id);
+                        if (ok) {
+                            int n = xaeroplus.feature.waypoint.LandmarkManager.getLastLoadCount();
+                            c.getSource().xaeroplus$sendSuccess(Component.literal("Loaded " + n + " landmarks from landmarks" + id + ".json into set '" + xaeroplus.feature.waypoint.LandmarkManager.LANDMARKS_SET_ID + "' and switched to it."));
+                        } else {
+                            c.getSource().xaeroplus$sendFailure(Component.literal("Failed to load landmarks" + id + ".json. Ensure it exists under config/xaeroplus-landmarks/ and is an array of objects with x,z,[name,icon]."));
+                        }
+                    });
+                    return 1;
+                })
+            )
+            .then(literal("clear").executes(c -> {
+                TickTaskExecutor.INSTANCE.submit(() -> {
+                    LandmarkManager.clear(Globals.getCurrentDimensionId());
+                    c.getSource().xaeroplus$sendSuccess(Component.literal("Cleared landmarks."));
                 });
                 return 1;
             }))
