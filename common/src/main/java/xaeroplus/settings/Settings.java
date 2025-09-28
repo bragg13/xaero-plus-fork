@@ -13,6 +13,7 @@ import xaeroplus.util.BaritoneHelper;
 import xaeroplus.util.ColorHelper;
 import xaeroplus.util.WaystonesHelper;
 import xaeroplus.util.WorldToolsHelper;
+import xaeroplus.feature.orientation.OrientationUtils;
 
 import java.io.ByteArrayOutputStream;
 
@@ -298,6 +299,16 @@ public final class Settings extends SettingRegistry {
             "xaeroplus.setting.world_map_ui_additions",
             true,
             false),
+        SettingLocation.WORLD_MAP_MAIN);
+    // Keybind: capture player orientation to chat (press-only)
+    public final BooleanSetting captureOrientationKey = register(
+        BooleanSetting.create(
+            "capture_orientation",
+            "xaeroplus.setting.capture_orientation",
+            false,
+            true,
+            (pressed) -> { if (pressed) { OrientationUtils.captureToChat(); /* reset */ Settings.REGISTRY.captureOrientationKey.setValue(false); } }
+        ),
         SettingLocation.WORLD_MAP_MAIN);
     public final BooleanSetting waypointsListUIAdditions = register(
         BooleanSetting.create(

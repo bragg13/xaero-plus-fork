@@ -11,6 +11,9 @@ import xaero.common.minimap.waypoints.Waypoint;
 import xaeroplus.mixin.client.AccessorWaypointSet;
 import xaero.hud.minimap.waypoint.set.WaypointSet;
 import xaero.hud.minimap.waypoint.WaypointColor;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.Score;
+import net.minecraft.world.scores.Scoreboard;
 
 import java.util.*;
 
@@ -42,6 +45,36 @@ public final class PathTasks {
         XaeroPlus.EVENT_BUS.registerConsumer(e -> onClientTick(), ClientTickEvent.Pre.class);
     }
 
+    private static void syncSettingsFromScoreboard(Player player) {
+        try {
+            var level = player.level();
+            if (level == null) return;
+            Scoreboard sb = level.getScoreboard();
+            if (sb == null) return;
+            String pname = player.getScoreboardName();
+
+            // xp_minimap: 1 disables minimap, 0 enables
+            Objective miniObj = sb.getObjective("xp_minimap");
+            if (miniObj != null) {
+                Score ps = sb.getOrCreatePlayerScore(pname, miniObj);
+                boolean disabled = ps.getScore() >= 1;
+                if (xaeroplus.Globals.minimapDisabled != disabled) {
+                    xaeroplus.Globals.minimapDisabled = disabled;
+                }
+            }
+
+            // xp_pathmode: 0 = TBT, 1 = LF
+            Objective modeObj = sb.getObjective("xp_pathmode");
+            if (modeObj != null) {
+                Score ps = sb.getOrCreatePlayerScore(pname, modeObj);
+                Mode desired = ps.getScore() >= 1 ? Mode.LF : Mode.TBT;
+                if (desired != currentMode) {
+                    currentMode = desired;
+                }
+            }
+        } catch (Exception ignored) { }
+    }
+
     public static void setMode(Mode mode) {
         currentMode = mode;
         // optional feedback
@@ -60,6 +93,9 @@ public final class PathTasks {
         final Player player = mc != null ? mc.player : null;
         if (player == null) return;
 
+        // Sync from scoreboard if present
+        syncSettingsFromScoreboard(player);
+
         final int taskId = 1; // TODO: make selectable; currently task 1 only
         if (currentMode == Mode.TBT) {
             List<TbtPoint> pts = TBT_POINTS.get(taskId);
@@ -75,17 +111,8 @@ public final class PathTasks {
                 }
             }
         } else { // LF
-            List<LfPoint> pts = LF_POINTS.get(taskId);
-            if (pts == null) return;
-            for (int i = 0; i < pts.size(); i++) {
-                String key = taskId + ":lf:loc" + (i+1);
-                if (triggered.contains(key)) continue;
-                LfPoint p = pts.get(i);
-                if (isWithin(player.getX(), player.getY(), player.getZ(), p.x(), p.y(), p.z(), 3.0001)) {
-                    animateWaypointByName(p.wpName());
-                    triggered.add(key);
-                }
-            }
+            // Animations disabled for now
+            return;
         }
     }
 

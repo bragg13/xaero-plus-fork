@@ -380,5 +380,28 @@ public class XPCommandManager {
             });
             return 1;
         }));
+
+        // Minimap visibility controls
+        dispatcher.register(literal("minimap_disable").executes(c -> {
+            TickTaskExecutor.INSTANCE.submit(() -> {
+                xaeroplus.Globals.minimapDisabled = true;
+                c.getSource().xaeroplus$sendSuccess(Component.literal("Xaero minimap disabled."));
+            });
+            return 1;
+        }));
+        dispatcher.register(literal("minimap_enable").executes(c -> {
+            TickTaskExecutor.INSTANCE.submit(() -> {
+                xaeroplus.Globals.minimapDisabled = false;
+                c.getSource().xaeroplus$sendSuccess(Component.literal("Xaero minimap enabled."));
+            });
+            return 1;
+        }));
+        dispatcher.register(literal("minimap_toggle").executes(c -> {
+            TickTaskExecutor.INSTANCE.submit(() -> {
+                xaeroplus.Globals.minimapDisabled = !xaeroplus.Globals.minimapDisabled;
+                c.getSource().xaeroplus$sendSuccess(Component.literal("Xaero minimap " + (xaeroplus.Globals.minimapDisabled ? "disabled" : "enabled") + "."));
+            });
+            return 1;
+        }));
     }
 }

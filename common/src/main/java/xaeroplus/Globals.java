@@ -35,6 +35,8 @@ public class Globals {
     public static boolean shouldResetFBO = false;
     public static boolean minimapSettingsInitialized = false;
     public static boolean switchingDimension = false;
+    // Global gate for minimap rendering
+    public static volatile boolean minimapDisabled = false;
     public static final boolean atomicMoveAvailable = testAtomicMoveAvailable();
     public static ResourceKey<Level> getCurrentDimensionId() {
         try {

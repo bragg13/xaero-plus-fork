@@ -29,11 +29,16 @@ public class MixinMinimapRenderer {
     @Shadow
     protected IXaeroMinimap modMain;
 
-    @Inject(method = "renderMinimap", at = @At("HEAD"))
+    @Inject(method = "renderMinimap", at = @At("HEAD"), cancellable = true)
     public void resetFBOSize(
         CallbackInfo ci,
         @Local(argsOnly = true) MinimapProcessor minimap
         ) {
+        // Global gate: allow disabling minimap entirely
+        if (xaeroplus.Globals.minimapDisabled) {
+            ci.cancel();
+            return;
+        }
         if (this.minimap.usingFBO() && Globals.shouldResetFBO) {
             Globals.minimapScaleMultiplier = Settings.REGISTRY.minimapScaleMultiplierSetting.getAsInt();
             Globals.minimapSizeMultiplier = Settings.REGISTRY.minimapSizeMultiplierSetting.getAsInt();
