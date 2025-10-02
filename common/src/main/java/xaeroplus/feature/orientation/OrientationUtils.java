@@ -12,23 +12,18 @@ public final class OrientationUtils {
         Player p = mc != null ? mc.player : null;
         if (p == null) return;
 
-        // Minecraft yaw: 0 = South (+Z), 90 = West (+X), 180/-180 = North (-Z), -90 = East (-X)
+        // Minecraft yaw convention: 0 = South (+Z), +90 = West (+X), 180/-180 = North (-Z), -90 = East (-X)
         float yaw = p.getYRot();
-        double yawNorm = ((yaw % 360) + 360) % 360; // 0..360
+        // Normalize to [-180, 180] to preserve sign per user's request
+        double yawSigned = (((yaw + 180.0) % 360.0) + 360.0) % 360.0 - 180.0;
 
-        // Angle between facing direction and the North–South line (Z axis)
-        // 0 when facing North or South, 180 when facing opposite of those, 90 when East/West.
-        // For a line, the minimal angle in 0..90 is common; but the user asked 0..180, so we report that as well.
-        double angleNS180 = Math.min(Math.abs(yawNorm - 0.0), Math.abs(yawNorm - 180.0)); // 0..180
-        // Also compute the acute version in case it's useful
-        double angleNS90 = angleNS180 > 90.0 ? 180.0 - angleNS180 : angleNS180; // 0..90
+        // Angle between facing direction and the North–South line (Z axis), 0..180
+        // This equals |yawSigned| with this convention
+        double angleNS180 = Math.abs(yawSigned);
 
-        String cardinal = toCardinal8(yawNorm);
+        String cardinal = toCardinal8(((yawSigned + 360.0) % 360.0));
 
-        String msg = String.format(
-            "Orientation captured: yaw=%.1f°, angle_NS(0..180)=%.1f°, angle_NS(0..90)=%.1f°, dir=%s",
-            yawNorm, angleNS180, angleNS90, cardinal
-        );
+        String msg = String.format("angle_NS=%.1f", angleNS180);
         p.displayClientMessage(Component.literal(msg), false);
     }
 
