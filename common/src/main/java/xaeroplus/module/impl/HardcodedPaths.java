@@ -44,7 +44,7 @@ public class HardcodedPaths extends Module {
 
     // Appearance
     private static final int COLOR_RGBA = ColorHelper.getColorWithAlpha(ColorHelper.HighlightColor.BLUE.getColor(), 180);
-    private static final float DEFAULT_LINE_WIDTH = 0.5f;
+    private static final float DEFAULT_LINE_WIDTH = 0.7f;
     private volatile float lineWidth = DEFAULT_LINE_WIDTH;
     private static final int REFRESH_MS = 1000; // lines are static; larger refresh is fine
     private final Gson gson = new Gson();
