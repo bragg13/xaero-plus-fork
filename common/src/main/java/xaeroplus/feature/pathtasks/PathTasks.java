@@ -46,40 +46,9 @@ public final class PathTasks {
 
     public static void initialize() {
         loadTask1Data();
-        // TODO: call loadTask2Data(), loadTask3Data() when provided
 
         // Register tick listener
         XaeroPlus.EVENT_BUS.registerConsumer(e -> onClientTick(), ClientTickEvent.Pre.class);
-    }
-
-    private static void syncSettingsFromScoreboard(Player player) {
-        try {
-            var level = player.level();
-            if (level == null) return;
-            Scoreboard sb = level.getScoreboard();
-            if (sb == null) return;
-            String pname = player.getScoreboardName();
-
-            // xp_minimap: 1 disables minimap, 0 enables
-            Objective miniObj = sb.getObjective("xp_minimap");
-            if (miniObj != null) {
-                Score ps = sb.getOrCreatePlayerScore(pname, miniObj);
-                boolean disabled = ps.getScore() >= 1;
-                if (xaeroplus.Globals.minimapDisabled != disabled) {
-                    xaeroplus.Globals.minimapDisabled = disabled;
-                }
-            }
-
-            // xp_pathmode: 0 = TBT, 1 = LF
-            Objective modeObj = sb.getObjective("xp_pathmode");
-            if (modeObj != null) {
-                Score ps = sb.getOrCreatePlayerScore(pname, modeObj);
-                Mode desired = ps.getScore() >= 1 ? Mode.LF : Mode.TBT;
-                if (desired != currentMode) {
-                    currentMode = desired;
-                }
-            }
-        } catch (Exception ignored) {}
     }
 
     public static void setMode(Mode mode) {
@@ -137,77 +106,32 @@ public final class PathTasks {
         TBT_POINTS.put(
             1,
             List.of(
+                // task 0
+                new TbtPoint(58, 63, -100, "turn ➡"),
+                new TbtPoint(84, 63, -122, "turn ⬅"),
                 // task 1
-                new TbtPoint(-83, 71, 222, "go ⬆, then turn ➡"),
-                new TbtPoint(-78, 72, 213, "go ⬆, then turn ⬅"),
-                new TbtPoint(-55, 75, 207, "turn ⬅, then turn ➡"),
-                new TbtPoint(-38, 83, 199, "turn ⬅, then go ⬆"),
-                new TbtPoint(-35, 83, 172, "turn ⬅, then go ⬆"),
-                new TbtPoint(-69, 71, 157, "turn ➡, then go ⬆"),
-                new TbtPoint(-77, 67, 136, "turn ⬅, then go ⬆"),
-                new TbtPoint(-140, 70, 123, "turn ➡, then turn ⬅"),
-                new TbtPoint(-154, 70, 108, "go ↖, then go ⬆"),
-                new TbtPoint(-180, 71, 120, "turn ⬅, then go ⬆, then ✅"),
+                new TbtPoint(282, 71, 827, "turn ➡, then ⬅"),
+                new TbtPoint(293, 70, 796, "continue ⬆, then ➡"),
+                new TbtPoint(320, 67, 754,"continue ↗, then ⬅"),
+                new TbtPoint(350, 66, 745,"turn ➡"),
                 // task 2
-                new TbtPoint(-131, 68, 255, "go ⬆, then turn ⬅"),
-                new TbtPoint(-143, 69, 263, "go ↗"),
-                new TbtPoint(-147, 67, 293, "go ⬆, then turn ⬅"),
-                new TbtPoint(-137, 67, 311, "go ⬆, then turn ➡"),
-                new TbtPoint(-116, 71, 331, "go ⬆, then turn ⬅"),
-                new TbtPoint(-100, 75, 356, "continue ⬆"),
-                new TbtPoint(-64, 75, 356, "continue ⬆"),
-                new TbtPoint(-34, 75, 356, "go ⬆, then turn ➡"),
-                new TbtPoint(-15, 74, 363, "go ↗, then turn ⬅"),
-                new TbtPoint(-15, 67, 390, "go ⬆, then turn ➡"),
-                new TbtPoint(1, 64, 399, "turn ⬅, then turn ➡"),
-                new TbtPoint(16, 66, 410, "turn ⬅, then go ⬆"),
-                new TbtPoint(34, 64, 416, "continue ⬆"),
-                new TbtPoint(54, 64, 412, "continue ⬆"),
-                new TbtPoint(80, 64, 412, "go ⬆, then turn ⬅, then ✅"),
+                new TbtPoint(563, 68, -121, "continue ⬆"),
+                new TbtPoint(585, 68, -139, "turn ⬅"),
+                new TbtPoint(601, 68, -154, "turn ⬅"),
+                new TbtPoint(555, 64, -171, "turn ➡"),
+                new TbtPoint(531, 64, -200,"turn ➡"),
+                new TbtPoint(561, 66, -235,"turn ⬅"),
                 // task 3
-                new TbtPoint(163, 67, 86, "go ⬆, then turn ⬅"),
-                new TbtPoint(145, 68, 96, "turn ➡"),
-                new TbtPoint(132, 68, 110, "go ⬆, then turn ⬅"),
-                new TbtPoint(117, 71, 129, "continue ⬆"),
-                new TbtPoint(121, 64, 169, "continue ⬆"),
-                new TbtPoint(125, 70, 204, "continue ⬆"),
-                new TbtPoint(126, 76, 239, "go ⬆, then turn ➡"),
-                new TbtPoint(100, 70, 268, "continue ⬆"),
-                new TbtPoint(60, 70, 268, "go ⬆, then turn ➡"),
-                new TbtPoint(34, 70, 243, "go ⬆, then turn ⬅"),
-                new TbtPoint(18, 71, 212, "go ⬆, then turn ➡"),
-                new TbtPoint(-2, 72, 206, "turn ➡"),
-                new TbtPoint(7, 72, 192, "turn ⬅, then ✅")
+                new TbtPoint(-1, 80, -316, "continue ⬆"),
+                new TbtPoint(-32, 92, -316, "turn ⬅, then ➡"),
+                new TbtPoint(-67, 92, -298,"turn ⬅, then ➡"),
+                new TbtPoint(-100, 90, -277, "continue ⬆" ),
+                // task 4
+                new TbtPoint(-37, 69, 435, "turn ➡"),
+                new TbtPoint(-48, 68, 456, "turn ⬅, then ➡"),
+                new TbtPoint(-77, 68, 461, "turn ➡, then ⬅"),
+                new TbtPoint(-122, 72, 446, "turn ⬅"),
             )
         );
-
-        TBT_POINTS.put(2, List.of());
-
-        TBT_POINTS.put(3, List.of());
-
-        // LF mode (wpanimate names)
-        LF_POINTS.put(
-            1,
-            List.of(
-                new LfPoint(-82, 71, 233, "library"),
-                new LfPoint(-82, 71, 221, "zen garden"),
-                new LfPoint(-76, 72, 211, "fountain"),
-                new LfPoint(-48, 77, 199, "restaurant sky"),
-                new LfPoint(-34, 82, 193, "shop one"),
-                new LfPoint(-34, 82, 162, "cactus shop"),
-                new LfPoint(-68, 71, 157, "bnb tower"),
-                new LfPoint(-77, 63, 149, "tower"),
-                new LfPoint(-85, 66, 128, "freedom bridge"),
-                new LfPoint(-127, 72, 123, "airport"),
-                new LfPoint(-147, 69, 109, "oakville"),
-                new LfPoint(-185, 70, 120, "goal task green")
-            )
-        );
-
-        // TODO: Replace placeholder coordinates/names for Task 2 with real data
-        LF_POINTS.put(2, List.of(new LfPoint(0, 70, 0, "t2 poi 1"), new LfPoint(5, 70, 5, "t2 poi 2"), new LfPoint(10, 70, 10, "t2 poi 3")));
-
-        // TODO: Replace placeholder coordinates/names for Task 3 with real data
-        LF_POINTS.put(3, List.of(new LfPoint(0, 70, 0, "t3 poi 1"), new LfPoint(-5, 70, -5, "t3 poi 2"), new LfPoint(-10, 70, -10, "t3 poi 3")));
     }
 }
