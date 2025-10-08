@@ -86,9 +86,8 @@ public final class PathTasks {
                 TbtPoint p = pts.get(i);
                 if (isWithin(player.getX(), player.getY(), player.getZ(), p.x(), p.y(), p.z(), 3.0001)) {
                     // actionbar message
-                    player.displayClientMessage(Component.literal(p.msg()), true);
+                    // player.displayClientMessage(Component.literal(p.msg()), true);
                     mc.getToasts().addToast(new SystemToast(SystemToast.SystemToastIds.NARRATOR_TOGGLE, Component.literal("path"), Component.literal(p.msg())));
-
                     triggered.add(key);
                 }
             }
@@ -112,25 +111,25 @@ public final class PathTasks {
                 // task 1
                 new TbtPoint(282, 71, 827, "turn ➡, then ⬅"),
                 new TbtPoint(293, 70, 796, "continue ⬆, then ➡"),
-                new TbtPoint(320, 67, 754,"continue ↗, then ⬅"),
-                new TbtPoint(350, 66, 745,"turn ➡"),
+                new TbtPoint(320, 67, 754, "continue ↗, then ⬅"),
+                new TbtPoint(350, 66, 745, "turn ➡"),
                 // task 2
                 new TbtPoint(563, 68, -121, "continue ⬆"),
                 new TbtPoint(585, 68, -139, "turn ⬅"),
                 new TbtPoint(601, 68, -154, "turn ⬅"),
                 new TbtPoint(555, 64, -171, "turn ➡"),
-                new TbtPoint(531, 64, -200,"turn ➡"),
-                new TbtPoint(561, 66, -235,"turn ⬅"),
+                new TbtPoint(531, 64, -200, "turn ➡"),
+                new TbtPoint(561, 66, -235, "turn ⬅"),
                 // task 3
                 new TbtPoint(-1, 80, -316, "continue ⬆"),
                 new TbtPoint(-32, 92, -316, "turn ⬅, then ➡"),
-                new TbtPoint(-67, 92, -298,"turn ⬅, then ➡"),
-                new TbtPoint(-100, 90, -277, "continue ⬆" ),
+                new TbtPoint(-67, 92, -298, "turn ⬅, then ➡"),
+                new TbtPoint(-100, 90, -277, "continue ⬆"),
                 // task 4
                 new TbtPoint(-37, 69, 435, "turn ➡"),
                 new TbtPoint(-48, 68, 456, "turn ⬅, then ➡"),
                 new TbtPoint(-77, 68, 461, "turn ➡, then ⬅"),
-                new TbtPoint(-122, 72, 446, "turn ⬅"),
+                new TbtPoint(-122, 72, 446, "turn ⬅")
             )
         );
     }
