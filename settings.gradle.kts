@@ -30,7 +30,7 @@ dependencyResolutionManagement {
 			library("minimap-forge", "maven.modrinth:xaeros-minimap:${minimap_version_forge}_Forge_1.20")
 			library("mixinextras-common", "io.github.llamalad7:mixinextras-common:0.4.1")
 			library("mixinextras-forge", "io.github.llamalad7:mixinextras-forge:0.4.1")
-			library("caffeine", "com.github.ben-manes.caffeine:caffeine:3.2.0")
+			library("caffeine", "com.github.ben-manes.caffeine:caffeine:3.2.3")
 			library("lambdaEvents", "net.lenni0451:LambdaEvents:2.4.2")
 			library("waystones-fabric", "maven.modrinth:waystones:14.1.17+fabric-1.20.1")
 			library("waystones-forge", "maven.modrinth:waystones:14.1.17+forge-1.20.1")
